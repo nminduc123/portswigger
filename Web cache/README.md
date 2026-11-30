@@ -109,39 +109,42 @@ Quay lại Repeater, xóa cache buster về `GET /`, đổi `User-Agent` thành 
 # __Lab: Web cache poisoning via an unkeyed query string__
 Access lab, bắt request `GET /` bằng Burp Suite rồi Send to Repeater.
 
-Nhận thấy toàn bộ query string không nằm trong cache key (thêm `/?test=123` vẫn trả về `X-Cache: hit` nếu trước đó đã cache `/`), nhưng giá trị trên URL lại được phản ánh vào response (ví dụ trong thẻ `<link rel="canonical" ...>`).
+Nhận thấy toàn bộ query string không nằm trong cache key thêm `/?cb=123` vẫn trả về `X-Cache: hit`, nhưng giá trị trên URL lại được phản ánh vào response trong thẻ `<link rel="canonical" ...>`.
 
-<!-- Dán ảnh test query string không nằm trong cache key vào đây -->
+![alt text](images/image-21.png)
+![alt text](images/image-23.png)
 
 Vì toàn bộ query string bị bỏ qua khỏi cache key, ta dùng unkeyed header (như `Origin` hoặc `X-Forwarded-Host` nếu cần) hoặc cache buster bằng header khác (nếu có) để test, sau đó chèn payload XSS trực tiếp vào query string:
 ```
 GET /?evil='/><script>alert(1)</script> HTTP/2
 ```
 
-<!-- Dán ảnh request chứa payload XSS + response reflect vào đây -->
+![alt text](images/image-26.png)
 
 Đợi cache cũ hết hạn (`Age` reset về `0` / `X-Cache: miss`), send request chứa payload để cache lại rồi gửi tiếp tới khi `X-Cache: hit` nhằm hoàn thành bài lab.
 
-<!-- Dán ảnh Lab Solved vào đây -->
+![alt text](images/image-24.png)
+![alt text](images/image-25.png)
 
 
 # __Lab: Web cache poisoning via an unkeyed query parameter__
 Access lab, bắt request `GET /` bằng Burp Suite rồi Send to Repeater.
 
-Dùng **Param Miner** (`Guess query parameters`) hoặc thử các tham số analytics phổ biến (như `utm_content`). Nhận thấy `utm_content` bị cache loại khỏi cache key (đổi giá trị `utm_content` vẫn dính `X-Cache: hit` của `/`), nhưng lại được phản ánh vào response.
+Dùng **Param Miner** (`Guess query parameters`). Nhận thấy `utm_content` bị cache loại khỏi cache key (đổi giá trị `utm_content` vẫn dính `X-Cache: hit` của `/`), nhưng lại được phản ánh vào response.
 
-<!-- Dán ảnh kiểm tra utm_content là unkeyed parameter vào đây -->
+![alt text](images/image-27.png)
 
 Dùng cache buster khác (ví dụ `/?cb=1234&utm_content=test`) để test payload XSS thoát khỏi ngữ cảnh HTML/JS:
 ```
 GET /?utm_content='/><script>alert(1)</script> HTTP/2
 ```
 
-<!-- Dán ảnh Repeater với payload utm_content + X-Cache: hit vào đây -->
+![alt text](images/image-30.png)
 
 Xóa `cb=1234`, giữ lại `/?utm_content='/><script>alert(1)</script>` và send liên tục khi cache hết hạn cho tới khi `X-Cache: hit` để đầu độc trang chủ `/` và hoàn thành bài lab.
 
-<!-- Dán ảnh Lab Solved vào đây -->
+![alt text](images/image-28.png)
+![alt text](images/image-29.png)
 
 
 # __Lab: Parameter cloaking__
